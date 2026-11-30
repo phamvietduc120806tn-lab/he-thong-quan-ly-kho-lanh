@@ -40,19 +40,26 @@ async function runAuditLogTests() {
   // 2. Kiểm thử động trực tiếp nếu có kết nối PostgreSQL
   let pg;
   try {
+    require('dotenv').config({ path: path.join(__dirname, '../.env') });
     pg = require('pg');
   } catch (e) {
     console.log('ℹ Lưu ý: Gói pg chưa được cài đặt trong node_modules, chuyển sang kiểm tra mô phỏng logic.');
   }
 
   if (pg) {
-    const client = new pg.Client({
-      host: process.env.DB_HOST || 'localhost',
-      port: parseInt(process.env.DB_PORT || '5432', 10),
-      user: process.env.DB_USER || 'coldchain_app',
-      password: process.env.DB_PASSWORD || 'coldchain_db_secret',
-      database: process.env.DB_NAME || 'coldchain_db',
-    });
+    const connStr = process.env.DATABASE_URL;
+    const isSsl = process.env.DB_SSL === 'true' || (connStr && !connStr.includes('localhost'));
+
+    const client = connStr
+      ? new pg.Client({ connectionString: connStr, ssl: isSsl ? { rejectUnauthorized: false } : undefined })
+      : new pg.Client({
+          host: process.env.DB_HOST || 'localhost',
+          port: parseInt(process.env.DB_PORT || '5432', 10),
+          user: process.env.DB_USER || 'coldchain_app',
+          password: process.env.DB_PASSWORD || 'coldchain_db_secret',
+          database: process.env.DB_NAME || 'coldchain_db',
+          ssl: isSsl ? { rejectUnauthorized: false } : undefined,
+        });
 
     try {
       await client.connect();
