@@ -13,13 +13,27 @@ export * from './app';
 export async function run() {
   const port = parseInt(process.env.API_PORT || '3000', 10);
 
-  const dbPool = new Pool({
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    user: process.env.DB_USER || 'coldchain_app',
-    password: process.env.DB_PASSWORD || 'coldchain_db_secret',
-    database: process.env.DB_NAME || 'coldchain_db',
-  });
+  const sslConfig =
+    process.env.DB_SSL === 'true' ||
+    (Boolean(process.env.DATABASE_URL) && !process.env.DATABASE_URL?.includes('localhost'))
+      ? { rejectUnauthorized: false }
+      : undefined;
+
+  const dbPool = process.env.DATABASE_URL
+    ? new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: sslConfig,
+        max: 20,
+      })
+    : new Pool({
+        host: process.env.DB_HOST || 'localhost',
+        port: parseInt(process.env.DB_PORT || '5432', 10),
+        user: process.env.DB_USER || 'coldchain_app',
+        password: process.env.DB_PASSWORD || 'coldchain_db_secret',
+        database: process.env.DB_NAME || 'coldchain_db',
+        ssl: sslConfig,
+        max: 20,
+      });
 
   let amqpChannel: any = null;
   try {

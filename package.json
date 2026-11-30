@@ -13,6 +13,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
+    "db:migrate": "node scripts/migrate-database.js",
     "test:audit": "node tests/audit-log.test.js",
     "test:phase2": "node tests/phase2-ingest-backfill.test.js",
     "test:phase3": "node tests/phase3-alert-notify.test.js",

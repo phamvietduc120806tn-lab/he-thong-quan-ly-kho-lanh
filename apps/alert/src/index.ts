@@ -15,13 +15,27 @@ export async function run() {
   const rabbitMqPort = process.env.RABBITMQ_PORT || '5672';
   const rabbitMqUrl = `amqp://${rabbitMqUser}:${rabbitMqPass}@${rabbitMqHost}:${rabbitMqPort}`;
 
-  const dbPool = new Pool({
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    user: process.env.DB_USER || 'coldchain_app',
-    password: process.env.DB_PASSWORD || 'coldchain_db_secret',
-    database: process.env.DB_NAME || 'coldchain_db',
-  });
+  const sslConfig =
+    process.env.DB_SSL === 'true' ||
+    (Boolean(process.env.DATABASE_URL) && !process.env.DATABASE_URL?.includes('localhost'))
+      ? { rejectUnauthorized: false }
+      : undefined;
+
+  const dbPool = process.env.DATABASE_URL
+    ? new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: sslConfig,
+        max: 20,
+      })
+    : new Pool({
+        host: process.env.DB_HOST || 'localhost',
+        port: parseInt(process.env.DB_PORT || '5432', 10),
+        user: process.env.DB_USER || 'coldchain_app',
+        password: process.env.DB_PASSWORD || 'coldchain_db_secret',
+        database: process.env.DB_NAME || 'coldchain_db',
+        ssl: sslConfig,
+        max: 20,
+      });
 
   console.log('[Alert] Khởi động dịch vụ đánh giá quy tắc cảnh báo...');
   const alertService = new AlertService({

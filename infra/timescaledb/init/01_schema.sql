@@ -5,7 +5,12 @@
 -- ====================================================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "timescaledb" CASCADE;
+DO $$
+BEGIN
+    CREATE EXTENSION IF NOT EXISTS "timescaledb" CASCADE;
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'TimescaleDB extension not available, running on standard PostgreSQL.';
+END $$;
 
 -- --------------------------------------------------------------------
 -- 1. USERS TABLE & ROLES
@@ -67,26 +72,31 @@ CREATE TABLE IF NOT EXISTS readings (
     PRIMARY KEY (sensor_id, measured_at)
 );
 
--- Convert to Hypertable with 1-day chunks
-SELECT create_hypertable(
-    'readings', 
-    'measured_at', 
-    chunk_time_interval => INTERVAL '1 day',
-    if_not_exists => TRUE
-);
+-- Convert to Hypertable with 1-day chunks if TimescaleDB is present
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
+        PERFORM create_hypertable(
+            'readings', 
+            'measured_at', 
+            chunk_time_interval => INTERVAL '1 day',
+            if_not_exists => TRUE
+        );
+        BEGIN
+            EXECUTE 'ALTER TABLE readings SET (timescaledb.compress, timescaledb.compress_segmentby = ''sensor_id'', timescaledb.compress_orderby = ''measured_at DESC'')';
+            PERFORM add_compression_policy('readings', INTERVAL '7 days', if_not_exists => TRUE);
+            PERFORM add_retention_policy('readings', INTERVAL '730 days', if_not_exists => TRUE);
+        EXCEPTION WHEN OTHERS THEN
+            RAISE NOTICE 'Could not enable TimescaleDB compression: %', SQLERRM;
+        END;
+    ELSE
+        RAISE NOTICE 'TimescaleDB not detected: using standard PostgreSQL index for readings.';
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'Skipping TimescaleDB hypertable setup: %', SQLERRM;
+END $$;
 
--- Enable TimescaleDB Compression (segment by sensor_id, order by measured_at DESC)
-ALTER TABLE readings SET (
-    timescaledb.compress,
-    timescaledb.compress_segmentby = 'sensor_id',
-    timescaledb.compress_orderby = 'measured_at DESC'
-);
-
--- Compression Policy: Compress chunks older than 7 days
-SELECT add_compression_policy('readings', INTERVAL '7 days', if_not_exists => TRUE);
-
--- Retention Policy: Keep data for at least 2 years (730 days)
-SELECT add_retention_policy('readings', INTERVAL '730 days', if_not_exists => TRUE);
+CREATE INDEX IF NOT EXISTS idx_readings_measured_at ON readings (sensor_id, measured_at DESC);
 
 -- Index on received_at for audit and latency measurements
 CREATE INDEX IF NOT EXISTS idx_readings_received_at ON readings (received_at DESC);
@@ -224,30 +234,60 @@ CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (status, created_
 -- Timezone boundary: Asia/Ho_Chi_Minh, Storage: UTC
 -- Auto-refreshes historical buckets when backfill data arrives
 -- --------------------------------------------------------------------
-CREATE MATERIALIZED VIEW IF NOT EXISTS readings_daily_summary
-WITH (timescaledb.continuous) AS
-SELECT
-    sensor_id,
-    time_bucket('1 day', measured_at, 'Asia/Ho_Chi_Minh') AS bucket_day,
-    MIN(temperature) AS min_temp,
-    MAX(temperature) AS max_temp,
-    ROUND(AVG(temperature), 2) AS avg_temp,
-    MIN(humidity) AS min_hum,
-    MAX(humidity) AS max_hum,
-    ROUND(AVG(humidity), 2) AS avg_hum,
-    COUNT(*) AS sample_count,
-    -- 2880 mẫu lý thuyết cho chu kỳ 30 giây
-    ROUND(GREATEST(0.0, (1.0 - (COUNT(*)::numeric / 2880.0)) * 100.0), 2) AS missing_ratio_pct,
-    COUNT(*) FILTER (WHERE temperature > 8.0 OR temperature < -25.0) * 30 AS excursion_seconds
-FROM readings
-GROUP BY sensor_id, bucket_day
-WITH NO DATA;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
+        EXECUTE $cagg$
+            CREATE MATERIALIZED VIEW IF NOT EXISTS readings_daily_summary
+            WITH (timescaledb.continuous) AS
+            SELECT
+                sensor_id,
+                time_bucket('1 day', measured_at, 'Asia/Ho_Chi_Minh') AS bucket_day,
+                MIN(temperature) AS min_temp,
+                MAX(temperature) AS max_temp,
+                ROUND(AVG(temperature), 2) AS avg_temp,
+                MIN(humidity) AS min_hum,
+                MAX(humidity) AS max_hum,
+                ROUND(AVG(humidity), 2) AS avg_hum,
+                COUNT(*) AS sample_count,
+                ROUND(GREATEST(0.0, (1.0 - (COUNT(*)::numeric / 2880.0)) * 100.0), 2) AS missing_ratio_pct,
+                COUNT(*) FILTER (WHERE temperature > 8.0 OR temperature < -25.0) * 30 AS excursion_seconds
+            FROM readings
+            GROUP BY sensor_id, bucket_day
+            WITH NO DATA;
+        $cagg$;
 
--- Refresh policy: Covers past 30 days to recompute accurately upon receiving backfilled samples
-SELECT add_continuous_aggregate_policy(
-    'readings_daily_summary',
-    start_offset => INTERVAL '30 days',
-    end_offset => INTERVAL '1 hour',
-    schedule_interval => INTERVAL '1 hour',
-    if_not_exists => TRUE
-);
+        BEGIN
+            PERFORM add_continuous_aggregate_policy(
+                'readings_daily_summary',
+                start_offset => INTERVAL '30 days',
+                end_offset => INTERVAL '1 hour',
+                schedule_interval => INTERVAL '1 hour',
+                if_not_exists => TRUE
+            );
+        EXCEPTION WHEN OTHERS THEN
+            RAISE NOTICE 'Could not add continuous aggregate policy: %', SQLERRM;
+        END;
+    ELSE
+        EXECUTE $cagg$
+            CREATE MATERIALIZED VIEW IF NOT EXISTS readings_daily_summary AS
+            SELECT
+                sensor_id,
+                date_trunc('day', measured_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS bucket_day,
+                MIN(temperature) AS min_temp,
+                MAX(temperature) AS max_temp,
+                ROUND(AVG(temperature), 2) AS avg_temp,
+                MIN(humidity) AS min_hum,
+                MAX(humidity) AS max_hum,
+                ROUND(AVG(humidity), 2) AS avg_hum,
+                COUNT(*) AS sample_count,
+                ROUND(GREATEST(0.0, (1.0 - (COUNT(*)::numeric / 2880.0)) * 100.0), 2) AS missing_ratio_pct,
+                COUNT(*) FILTER (WHERE temperature > 8.0 OR temperature < -25.0) * 30 AS excursion_seconds
+            FROM readings
+            GROUP BY sensor_id, date_trunc('day', measured_at AT TIME ZONE 'Asia/Ho_Chi_Minh')
+            WITH NO DATA;
+        $cagg$;
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'Skipping continuous aggregate view: %', SQLERRM;
+END $$;
