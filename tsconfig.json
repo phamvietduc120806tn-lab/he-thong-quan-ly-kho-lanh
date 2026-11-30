@@ -17,11 +17,7 @@
     "strictBindCallApply": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "esModuleInterop": true,
-    "paths": {
-      "@coldchain/shared": ["packages/shared/src"],
-      "@coldchain/shared/*": ["packages/shared/src/*"]
-    }
+    "esModuleInterop": true
   },
   "exclude": ["node_modules", "dist"]
 }
