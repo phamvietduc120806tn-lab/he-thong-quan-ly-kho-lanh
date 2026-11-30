@@ -1,0 +1,181 @@
+{
+  "rabbit_version": "3.13.0",
+  "users": [
+    {
+      "name": "coldchain_admin",
+      "password_hash": "eP6Zf1i7Vd49aNnO5v48s0rX6pA=",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"],
+      "limits": {}
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "coldchain_admin",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "coldchain.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "coldchain.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "q.alert.reading-received",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.alert.reading"
+      }
+    },
+    {
+      "name": "q.notify.email",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.notify.email"
+      }
+    },
+    {
+      "name": "q.notify.telegram",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.notify.telegram"
+      }
+    },
+    {
+      "name": "q.notify.web",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.notify.web"
+      }
+    },
+    {
+      "name": "q.alert.threshold-updated",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.alert.threshold"
+      }
+    },
+    {
+      "name": "q.report.export-jobs",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "coldchain.dlx",
+        "x-dead-letter-routing-key": "dlx.report.export"
+      }
+    },
+    {
+      "name": "q.coldchain.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.alert.reading-received",
+      "destination_type": "queue",
+      "routing_key": "reading.received",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.notify.email",
+      "destination_type": "queue",
+      "routing_key": "alert.*",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.notify.telegram",
+      "destination_type": "queue",
+      "routing_key": "alert.*",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.notify.web",
+      "destination_type": "queue",
+      "routing_key": "alert.*",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.notify.web",
+      "destination_type": "queue",
+      "routing_key": "threshold.*",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.alert.threshold-updated",
+      "destination_type": "queue",
+      "routing_key": "threshold.updated",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.events",
+      "vhost": "/",
+      "destination": "q.report.export-jobs",
+      "destination_type": "queue",
+      "routing_key": "report.export.requested",
+      "arguments": {}
+    },
+    {
+      "source": "coldchain.dlx",
+      "vhost": "/",
+      "destination": "q.coldchain.dlq",
+      "destination_type": "queue",
+      "routing_key": "dlx.#",
+      "arguments": {}
+    }
+  ]
+}
