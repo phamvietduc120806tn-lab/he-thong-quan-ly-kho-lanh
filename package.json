@@ -18,7 +18,8 @@
     "test:phase3": "node tests/phase3-alert-notify.test.js",
     "test:phase4": "node tests/phase4-api-rbac-audit.test.js",
     "test:phase5": "node tests/phase5-web-flow.test.js",
-    "test:phase6": "node tests/phase6-report-aggregate.test.js"
+    "test:phase6": "node tests/phase6-report-aggregate.test.js",
+    "test:quality": "node tests/quality/benchmark.js"
   },
   "keywords": [
     "coldchain",
