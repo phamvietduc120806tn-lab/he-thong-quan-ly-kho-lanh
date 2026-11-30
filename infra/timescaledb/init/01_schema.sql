@@ -217,3 +217,37 @@ CREATE TABLE IF NOT EXISTS outbox_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (status, created_at) WHERE status = 'PENDING';
+
+
+-- --------------------------------------------------------------------
+-- 10. CONTINUOUS AGGREGATES (DAILY & MONTHLY SUMMARY)
+-- Timezone boundary: Asia/Ho_Chi_Minh, Storage: UTC
+-- Auto-refreshes historical buckets when backfill data arrives
+-- --------------------------------------------------------------------
+CREATE MATERIALIZED VIEW IF NOT EXISTS readings_daily_summary
+WITH (timescaledb.continuous) AS
+SELECT
+    sensor_id,
+    time_bucket('1 day', measured_at, 'Asia/Ho_Chi_Minh') AS bucket_day,
+    MIN(temperature) AS min_temp,
+    MAX(temperature) AS max_temp,
+    ROUND(AVG(temperature), 2) AS avg_temp,
+    MIN(humidity) AS min_hum,
+    MAX(humidity) AS max_hum,
+    ROUND(AVG(humidity), 2) AS avg_hum,
+    COUNT(*) AS sample_count,
+    -- 2880 mẫu lý thuyết cho chu kỳ 30 giây
+    ROUND(GREATEST(0.0, (1.0 - (COUNT(*)::numeric / 2880.0)) * 100.0), 2) AS missing_ratio_pct,
+    COUNT(*) FILTER (WHERE temperature > 8.0 OR temperature < -25.0) * 30 AS excursion_seconds
+FROM readings
+GROUP BY sensor_id, bucket_day
+WITH NO DATA;
+
+-- Refresh policy: Covers past 30 days to recompute accurately upon receiving backfilled samples
+SELECT add_continuous_aggregate_policy(
+    'readings_daily_summary',
+    start_offset => INTERVAL '30 days',
+    end_offset => INTERVAL '1 hour',
+    schedule_interval => INTERVAL '1 hour',
+    if_not_exists => TRUE
+);
