@@ -68,7 +68,7 @@ export const AuditLogTab: React.FC<AuditLogTabProps> = ({ auditLogs, userRole })
                   <td className="py-3 px-4 text-slate-500 whitespace-nowrap font-sans text-xs">
                     <div className="flex items-center space-x-1">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{new Date(log.createdAt).toLocaleString('vi-VN')}</span>
+                      <span>{new Date(log.createdAt || Date.now()).toLocaleString('vi-VN')}</span>
                     </div>
                   </td>
                   <td className="py-3 px-4 text-slate-800 font-sans whitespace-nowrap">

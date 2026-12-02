@@ -68,7 +68,7 @@ export class AlertRuleEngine {
     }
 
     // Xác định mức độ nghiêm trọng (Severity)
-    // Nếu vượt ngưỡng nhiệt độ > 3 độ C hoặc là kho vắc-xin -> CRITICAL, ngược lại WARNING
+    // Nếu vượt ngưỡng nhiệt độ/độ ẩm >= 3 đơn vị -> CRITICAL, ngược lại WARNING
     const isExtreme = Math.abs(candidateViolation.triggerValue - candidateViolation.thresholdValue) >= 3.0;
     const severity = isExtreme ? AlertSeverity.CRITICAL : AlertSeverity.WARNING;
 

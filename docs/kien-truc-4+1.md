@@ -351,7 +351,7 @@ graph LR
     User --> UC5
 ```
 
-- **Kịch bản 1 (Vượt ngưỡng thời gian thực)**: Cảm biến phát hiện nhiệt độ vượt ngưỡng cho phép trong kho bảo quản vắc-xin. Trong vòng 5 giây, thông báo đẩy tới màn hình trực tuyến và tin nhắn Telegram khẩn cấp được gửi tới kỹ thuật viên phụ trách.
+- **Kịch bản 1 (Vượt ngưỡng thời gian thực)**: Cảm biến phát hiện nhiệt độ hoặc độ ẩm vượt ngưỡng cho phép trong kho bảo quản thực phẩm. Trong vòng 5 giây, thông báo đẩy tới màn hình trực tuyến và tin nhắn Telegram khẩn cấp được gửi tới kỹ thuật viên phụ trách.
 - **Kịch bản 2 (Mất kết nối và gửi bù)**: Đường truyền mạng tại kho bị đứt 1 giờ. 120.000 bản tin được lưu tại SQLite. Khi mạng có lại, các bản tin mới nhất được gửi ngay lập tức, các bản tin cũ được bù dần mà không làm treo hệ thống hay tạo số liệu trùng lặp.
 - **Kịch bản 3 (Kiểm toán bảo mật)**: Quản trị viên thay đổi ngưỡng cảnh báo từ $-20^\circ\text{C}$ sang $-18^\circ\text{C}$. Hệ thống ghi ngay một bản ghi vào `audit_log` với đầy đủ ID người sửa, địa chỉ IP, giá trị cũ và mới. Không ai (kể cả DB admin) có thể sửa hoặc xóa dòng nhật ký này.
 - **Kịch bản 4 (Cô lập báo cáo)**: Giám đốc xuất báo cáo chất lượng bảo quản 6 tháng dạng PDF. Dù báo cáo tốn 20 giây xử lý tính toán trên hàng triệu bản ghi, các cảnh báo vượt ngưỡng phát sinh đồng thời vẫn được phát ra trong $\le 10$ giây mà không bị chậm trễ.

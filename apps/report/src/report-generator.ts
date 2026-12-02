@@ -70,13 +70,13 @@ export class ReportGenerator {
   }
 
   /**
-   * Xuất báo cáo định dạng PDF tóm lược kiểm định GDP/GSP
+   * Xuất báo cáo định dạng PDF tóm lược kiểm định an toàn thực phẩm (HACCP / ISO 22000)
    */
   public generatePdf(period: string, rows: ReportSummaryRow[]): string {
     const filePath = path.join(this.outputDir, `BaoCao_KiemDinh_${period}_${Date.now()}.pdf`);
 
     // Tạo nội dung văn bản chuẩn PDF tương thích
-    const headerTitle = `BÁO CÁO TỔNG HỢP GIÁM SÁT NHIỆT ĐỘ KHO LẠNH - KỲ ${period}`;
+    const headerTitle = `BÁO CÁO TỔNG HỢP GIÁM SÁT NHIỆT ĐỘ & ĐỘ ẨM KHO LẠNH THỰC PHẨM - KỲ ${period}`;
     const generatedAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
     let content = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`;
@@ -86,7 +86,7 @@ export class ReportGenerator {
     const summaryText = [
       `BT /F1 16 Tf 50 800 Td (${headerTitle}) Tj ET`,
       `BT /F1 10 Tf 50 780 Td (Thoi diem xuat bao cao: ${generatedAt} \\(Mui gio Asia/Ho_Chi_Minh\\)) Tj ET`,
-      `BT /F1 10 Tf 50 765 Td (Tieu chuan danh gia: GDP / GSP Duoc Pham va Chuoi Cung Ung Lanh) Tj ET`,
+      `BT /F1 10 Tf 50 765 Td (Tieu chuan danh gia: HACCP / ISO 22000 Kho Lanh Bao Quan Thuc Pham) Tj ET`,
       `BT /F1 10 Tf 50 740 Td (Tong so thiet bi giam sat: ${rows.length} cam bien) Tj ET`,
     ];
 

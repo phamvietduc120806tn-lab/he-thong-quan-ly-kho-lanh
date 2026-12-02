@@ -88,7 +88,7 @@ export const AlertsTable: React.FC<AlertsTableProps> = ({
                   <td className="py-3 px-4 text-xs text-slate-500">
                     <div className="flex items-center space-x-1">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{new Date(alert.raisedAt).toLocaleTimeString('vi-VN')}</span>
+                      <span>{new Date(alert.raisedAt || Date.now()).toLocaleTimeString('vi-VN')}</span>
                     </div>
                   </td>
                   <td className="py-3 px-4">

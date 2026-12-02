@@ -145,7 +145,7 @@ Tài liệu này quy định toàn bộ giao diện lập trình ứng dụng RE
     "humidityMax": 75.0,
     "gracePeriodSeconds": 60,
     "hysteresis": 0.5,
-    "reason": "Điều chỉnh quy chuẩn bảo quản vắc-xin theo Quyết định 123"
+    "reason": "Điều chỉnh quy chuẩn bảo quản thực phẩm đông lạnh theo tiêu chuẩn HACCP"
   }
   ```
 - **Response (200 OK):**

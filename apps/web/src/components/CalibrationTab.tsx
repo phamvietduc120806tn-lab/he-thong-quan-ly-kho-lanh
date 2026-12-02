@@ -18,7 +18,7 @@ export const CalibrationTab: React.FC<CalibrationTabProps> = ({ sensors }) => {
         <div>
           <h3 className="font-bold text-slate-800 text-base">Lịch Hiệu Chuẩn và Kiểm Định Cảm Biến</h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Nhắc hẹn kiểm định định kỳ định mức bảo quản theo tiêu chuẩn GSP / GDP ngành lạnh
+            Nhắc hẹn kiểm định định kỳ thiết bị đo nhiệt độ & độ ẩm theo tiêu chuẩn HACCP / ISO 22000 kho lạnh thực phẩm
           </p>
         </div>
       </div>

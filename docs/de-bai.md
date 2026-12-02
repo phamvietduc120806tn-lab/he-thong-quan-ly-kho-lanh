@@ -1,7 +1,7 @@
-# Đề bài: Hệ thống Giám sát Nhiệt độ Kho lạnh (Cold Chain Monitoring System)
+# Đề bài: Hệ thống Giám sát Nhiệt độ & Độ ẩm Kho lạnh Thực phẩm (Cold Chain Monitoring System)
 
 ## 1. Giới thiệu tổng quan
-Hệ thống giám sát nhiệt độ và độ ẩm kho lạnh thời gian thực phục vụ chuỗi cung ứng lạnh (cold chain), đảm bảo các mặt hàng như dược phẩm, vắc-xin, thực phẩm đông lạnh luôn được bảo quản ở điều kiện nhiệt độ và độ ẩm đạt chuẩn.
+Hệ thống giám sát nhiệt độ và độ ẩm kho lạnh thời gian thực phục vụ chuỗi cung ứng lạnh thực phẩm (cold chain), đảm bảo các mặt hàng thực phẩm tươi sống, thực phẩm mát, thủy hải sản và thực phẩm đông lạnh luôn được bảo quản ở điều kiện nhiệt độ và độ ẩm đạt chuẩn an toàn vệ sinh thực phẩm (HACCP / ISO 22000).
 
 Hệ thống kết nối với mạng lưới cảm biến thông qua các gateway tại kho, thu thập số đo, lưu trữ lịch sử lâu dài, phát hiện tức thì các sai lệch ngưỡng, gửi cảnh báo đa kênh (Email, Telegram, Web Realtime), quản lý quy trình xử lý sự cố, và lập báo cáo định kỳ phục vụ kiểm toán chất lượng.
 

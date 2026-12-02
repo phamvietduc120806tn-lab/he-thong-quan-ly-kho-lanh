@@ -233,7 +233,7 @@ async function runPhase4Tests() {
     'PUT',
     '/api/v1/sensors/sensor-001/threshold',
     { authorization: `Bearer ${managerToken}` },
-    { tempMin: -23.5, tempMax: -17.5, humidityMin: 45.0, humidityMax: 75.0, reason: 'Nâng chuẩn kho vắc-xin' }
+    { tempMin: -23.5, tempMax: -17.5, humidityMin: 45.0, humidityMax: 75.0, reason: 'Nâng chuẩn kho thực phẩm đông lạnh' }
   );
   if (managerUpdateRes.status !== 200) {
     console.error('Manager update failed with body:', managerUpdateRes.body);

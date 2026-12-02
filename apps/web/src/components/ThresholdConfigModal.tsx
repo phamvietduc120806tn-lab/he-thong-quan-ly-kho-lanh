@@ -128,7 +128,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
               <label className="block text-xs font-semibold text-slate-700 mb-1">Lý do thay đổi ngưỡng (Lưu kiểm toán)</label>
               <input
                 type="text"
-                placeholder="Ví dụ: Điều chỉnh theo quy chuẩn bảo quản vắc-xin mới..."
+                placeholder="Ví dụ: Điều chỉnh theo quy chuẩn bảo quản thực phẩm mới..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="w-full text-xs p-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500"

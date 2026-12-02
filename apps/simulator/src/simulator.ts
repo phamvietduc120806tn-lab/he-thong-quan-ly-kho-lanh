@@ -51,8 +51,8 @@ export class GatewaySimulator {
         baseTemp = 4.0; // Kho mát
         baseHum = 85.0;
       } else if (i > 75) {
-        baseTemp = -18.0; // Kho vắc-xin
-        baseHum = 45.0;
+        baseTemp = -18.0; // Kho kem & thực phẩm đông lạnh đóng gói
+        baseHum = 55.0;
       }
       this.sensors.push({ id, code, baseTemp, baseHum });
     }

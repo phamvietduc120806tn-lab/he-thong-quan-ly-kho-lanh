@@ -1,501 +1,360 @@
 import { useState, useEffect } from 'react';
 import { Header } from './components/Header';
-import { OverviewCards } from './components/OverviewCards';
-import { RealtimeChart } from './components/RealtimeChart';
-import { SensorList } from './components/SensorList';
-import { AlertsTable } from './components/AlertsTable';
-import { CalibrationTab } from './components/CalibrationTab';
-import { AuditLogTab } from './components/AuditLogTab';
-import { ThresholdConfigModal } from './components/ThresholdConfigModal';
-import { ActionModal } from './components/ActionModal';
-import { SimulationBar } from './components/SimulationBar';
-import { SensorItem, AlertItem, AuditItem, UserRole } from './types';
+import { OverviewView } from './components/OverviewView';
+import { AlertsView } from './components/AlertsView';
+import { SensorDetailView } from './components/SensorDetailView';
+import { ThresholdCalibrationView } from './components/ThresholdCalibrationView';
+import { AuditLogView } from './components/AuditLogView';
+import { ReportsView } from './components/ReportsView';
+import { MobileAlertModal } from './components/MobileAlertModal';
+import {
+  generateInitialSensors,
+  getSensorChartData,
+  INITIAL_ALERTS,
+  INITIAL_CALIBRATIONS,
+  INITIAL_AUDIT_LOGS,
+} from './data/mockData';
+import { UserRole, SensorItem, AlertItem, AuditItem, CalibrationItem, SensorHistoryPoint } from './types';
 
-// Dữ liệu mẫu ban đầu trực quan
-const INITIAL_SENSORS: SensorItem[] = [
-  {
-    id: 's-001',
-    code: 'SENSOR-0001',
-    name: 'Cảm biến Buồng Đông A1',
-    zone: 'Kho Đông A',
-    temperature: -21.4,
-    humidity: 65.0,
-    status: 'ACTIVE',
-    tempMin: -25.0,
-    tempMax: -18.0,
-    humidityMin: 40.0,
-    humidityMax: 80.0,
-    version: 1,
-    calibrationDueDate: '2027-05-20T00:00:00Z',
-    lastReadingAt: new Date().toISOString(),
-  },
-  {
-    id: 's-002',
-    code: 'SENSOR-0002',
-    name: 'Cảm biến Buồng Đông A2',
-    zone: 'Kho Đông A',
-    temperature: -20.8,
-    humidity: 62.0,
-    status: 'ACTIVE',
-    tempMin: -25.0,
-    tempMax: -18.0,
-    humidityMin: 40.0,
-    humidityMax: 80.0,
-    version: 1,
-    calibrationDueDate: '2026-12-15T00:00:00Z', // Sắp đến hạn (< 30 ngày)
-    lastReadingAt: new Date().toISOString(),
-  },
-  {
-    id: 's-026',
-    code: 'SENSOR-0026',
-    name: 'Cảm biến Buồng Đông Sâu B1',
-    zone: 'Kho Đông Sâu B',
-    temperature: -32.5,
-    humidity: 52.0,
-    status: 'ACTIVE',
-    tempMin: -40.0,
-    tempMax: -25.0,
-    humidityMin: 30.0,
-    humidityMax: 75.0,
-    version: 1,
-    calibrationDueDate: '2027-02-10T00:00:00Z',
-    lastReadingAt: new Date().toISOString(),
-  },
-  {
-    id: 's-051',
-    code: 'SENSOR-0051',
-    name: 'Cảm biến Buồng Mát Rau Củ C1',
-    zone: 'Kho Mát C',
-    temperature: 4.5,
-    humidity: 88.0,
-    status: 'ACTIVE',
-    tempMin: 2.0,
-    tempMax: 8.0,
-    humidityMin: 80.0,
-    humidityMax: 95.0,
-    version: 1,
-    calibrationDueDate: '2026-12-05T00:00:00Z', // Sắp đến hạn (< 10 ngày)
-    lastReadingAt: new Date().toISOString(),
-  },
-  {
-    id: 's-076',
-    code: 'SENSOR-0076',
-    name: 'Cảm biến Tủ Bảo Quản Vắc-xin D1',
-    zone: 'Kho Vắc-xin D',
-    temperature: -19.2,
-    humidity: 48.0,
-    status: 'ACTIVE',
-    tempMin: -22.0,
-    tempMax: -15.0,
-    humidityMin: 35.0,
-    humidityMax: 65.0,
-    version: 1,
-    calibrationDueDate: '2027-08-30T00:00:00Z',
-    lastReadingAt: new Date().toISOString(),
-  },
-];
+const ZONE_KEYS: Array<'A' | 'B' | 'C'> = ['A', 'B', 'C'];
 
-const INITIAL_ALERTS: AlertItem[] = [
-  {
-    id: 'alt-01',
-    sensorId: 's-001',
-    sensorCode: 'SENSOR-0001',
-    zone: 'Kho Đông A',
-    alertType: 'TEMP_HIGH',
-    severity: 'CRITICAL',
-    status: 'RESOLVED',
-    triggerValue: -16.5,
-    thresholdValue: -18.0,
-    raisedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-    acknowledgedAt: new Date(Date.now() - 3600000 * 3.8).toISOString(),
-    acknowledgedBy: 'Lê Kỹ Thuật Viên',
-    note: 'Đã kiểm tra ron cao su cửa và đóng kín cửa kho',
-    resolvedAt: new Date(Date.now() - 3600000 * 3.5).toISOString(),
-  },
-];
-
-const INITIAL_AUDIT_LOGS: AuditItem[] = [
-  {
-    id: 1,
-    userId: 'u-admin-1',
-    userName: 'Quản Trị Viên Hệ Thống',
-    action: 'INIT_SYSTEM',
-    entityName: 'system',
-    entityId: 'root',
-    newValues: { message: 'Khởi tạo hệ thống giám sát kho lạnh' },
-    ipAddress: '127.0.0.1',
-    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-  },
-];
+function computeZoneAveragePoint(
+  sensors: SensorItem[],
+  zoneId: 'A' | 'B' | 'C',
+  time: string
+): SensorHistoryPoint {
+  const zoneSensors = sensors.filter((s) => s.zoneId === zoneId && s.status !== 'LOST_SIGNAL');
+  if (zoneSensors.length === 0) return { time, temp: 0, humidity: 0 };
+  const avgTemp = zoneSensors.reduce((sum, s) => sum + s.temperature, 0) / zoneSensors.length;
+  const avgHum = zoneSensors.reduce((sum, s) => sum + s.humidity, 0) / zoneSensors.length;
+  return {
+    time,
+    temp: Number(avgTemp.toFixed(1)),
+    humidity: Number(avgHum.toFixed(1)),
+  };
+}
 
 export default function App() {
   const [currentRole, setCurrentRole] = useState<UserRole>('MANAGER');
   const [activeTab, setActiveTab] = useState<string>('overview');
 
-  const [sensors, setSensors] = useState<SensorItem[]>(INITIAL_SENSORS);
-  const [selectedSensor, setSelectedSensor] = useState<SensorItem>(INITIAL_SENSORS[0]);
-  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
-  const [auditLogs, setAuditLogs] = useState<AuditItem[]>(INITIAL_AUDIT_LOGS);
-
-  // Time-series chart points
-  const [chartData, setChartData] = useState<{ time: string; temperature: number; humidity: number }[]>([]);
-
-  // Modals
-  const [thresholdModalOpen, setThresholdModalOpen] = useState(false);
-  const [sensorForThreshold, setSensorForThreshold] = useState<SensorItem | null>(null);
-
-  const [actionModalOpen, setActionModalOpen] = useState(false);
-  const [activeActionAlertId, setActiveActionAlertId] = useState<string | null>(null);
-  const [activeActionType, setActiveActionType] = useState<'ACKNOWLEDGE' | 'RESOLVE'>('ACKNOWLEDGE');
-
-  // Khởi tạo chuỗi thời gian ban đầu cho cảm biến được chọn
-  useEffect(() => {
-    const points = [];
-    const baseT = selectedSensor.temperature;
-    const baseH = selectedSensor.humidity;
-    const now = Date.now();
-
-    for (let i = 12; i >= 0; i--) {
-      const t = new Date(now - i * 60000);
-      points.push({
-        time: t.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-        temperature: parseFloat((baseT + (Math.random() - 0.5) * 0.4).toFixed(1)),
-        humidity: parseFloat((baseH + (Math.random() - 0.5) * 1.0).toFixed(1)),
+  const [sensors, setSensors] = useState<SensorItem[]>(generateInitialSensors());
+  const [sensorHistories, setSensorHistories] = useState<Record<string, SensorHistoryPoint[]>>(() => {
+    const initialSensors = generateInitialSensors();
+    const map: Record<string, SensorHistoryPoint[]> = {};
+    for (const s of initialSensors) {
+      map[s.code] = getSensorChartData(s);
+    }
+    for (const z of ZONE_KEYS) {
+      const zoneSensors = initialSensors.filter((s) => s.zoneId === z);
+      const sampleLen = zoneSensors[0] ? map[zoneSensors[0].code].length : 0;
+      map[`AVG_${z}`] = Array.from({ length: sampleLen }, (_, idx) => {
+        const time = map[zoneSensors[0].code][idx].time;
+        const avgT = zoneSensors.reduce((sum, s) => sum + map[s.code][idx].temp, 0) / zoneSensors.length;
+        const avgH = zoneSensors.reduce((sum, s) => sum + map[s.code][idx].humidity, 0) / zoneSensors.length;
+        return {
+          time,
+          temp: Number(avgT.toFixed(1)),
+          humidity: Number(avgH.toFixed(1)),
+        };
       });
     }
-    setChartData(points);
-  }, [selectedSensor.id]);
+    return map;
+  });
+  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const [selectedAlertId, setSelectedAlertId] = useState<string>('alt-001');
+  const [selectedSensorCode, setSelectedSensorCode] = useState<string>('AVG_A');
+  const [calibrations] = useState<CalibrationItem[]>(INITIAL_CALIBRATIONS);
+  const [auditLogs, setAuditLogs] = useState<AuditItem[]>(INITIAL_AUDIT_LOGS);
+  const [lastUpdated, setLastUpdated] = useState<string>(() =>
+    new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
+  const [isLive, setIsLive] = useState<boolean>(true);
 
-  // Handler: Giả lập Vượt Ngưỡng (Trigger Temperature Breach)
-  const handleTriggerBreach = () => {
-    const breachTemp = -12.5; // Vượt quá ngưỡng max -18.0°C của Buồng Đông A1
-    const breachSensorId = 's-001';
+  // Cập nhật số đo nhiệt độ & độ ẩm theo thời gian thực mỗi 2 giây, đồng bộ với lịch sử 2 biểu đồ
+  useEffect(() => {
+    if (!isLive) return;
+    const timer = setInterval(() => {
+      const nowTime = new Date().toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      setLastUpdated(nowTime);
 
-    // 1. Cập nhật trạng thái cảm biến
-    setSensors((prev) =>
-      prev.map((s) => (s.id === breachSensorId ? { ...s, temperature: breachTemp, status: 'CRITICAL' } : s))
-    );
-    if (selectedSensor.id === breachSensorId) {
-      setSelectedSensor((prev) => ({ ...prev, temperature: breachTemp, status: 'CRITICAL' }));
-      setChartData((prev) => [
-        ...prev,
-        {
-          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-          temperature: breachTemp,
-          humidity: selectedSensor.humidity,
-        },
-      ]);
+      setSensors((prevSensors) => {
+        const nextSensors = prevSensors.map((s) => {
+          const tempDelta = (Math.random() - 0.5) * 0.4;
+          const humStep = Math.floor(Math.random() * 3) - 1; // -1, 0, or +1
+
+          const safeTempMin = Number((s.tempMin + 0.5).toFixed(1));
+          const safeTempMax = Number((s.tempMax - 0.5).toFixed(1));
+          const nextTemp = Number(
+            Math.min(safeTempMax, Math.max(safeTempMin, s.temperature + tempDelta)).toFixed(1)
+          );
+
+          const safeHumMin = Math.round(s.humidityMin + 2);
+          const safeHumMax = Math.round(s.humidityMax - 2);
+          const nextHum = Math.min(safeHumMax, Math.max(safeHumMin, s.humidity + humStep));
+
+          return {
+            ...s,
+            status: 'NORMAL' as const,
+            temperature: nextTemp,
+            humidity: nextHum,
+            lastReadingTime: nowTime,
+          };
+        });
+
+        setSensorHistories((prevHist) => {
+          const updated: Record<string, SensorHistoryPoint[]> = { ...prevHist };
+          for (const s of nextSensors) {
+            const existing = updated[s.code] || [];
+            updated[s.code] = [
+              ...existing.slice(-23),
+              { time: nowTime, temp: s.temperature, humidity: s.humidity },
+            ];
+          }
+          for (const z of ZONE_KEYS) {
+            const avgKey = `AVG_${z}`;
+            const existingAvg = updated[avgKey] || [];
+            updated[avgKey] = [
+              ...existingAvg.slice(-23),
+              computeZoneAveragePoint(nextSensors, z, nowTime),
+            ];
+          }
+          return updated;
+        });
+
+        return nextSensors;
+      });
+    }, 2000);
+
+    return () => clearInterval(timer);
+  }, [isLive]);
+
+  // Modal hiển thị mobile alert (Ảnh 7)
+  const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
+
+  // Điều hướng xem cảnh báo từ banner hoặc card cảm biến
+  const handleGoToAlerts = (sensorCode?: string) => {
+    if (sensorCode) {
+      const match = alerts.find((a) => a.sensorCode === sensorCode);
+      if (match) setSelectedAlertId(match.id);
     }
-
-    // 2. Kích hoạt cảnh báo mới (OPEN)
-    const newAlertId = `alt-${Date.now()}`;
-    const newAlert: AlertItem = {
-      id: newAlertId,
-      sensorId: breachSensorId,
-      sensorCode: 'SENSOR-0001',
-      zone: 'Kho Đông A',
-      alertType: 'TEMP_HIGH',
-      severity: 'CRITICAL',
-      status: 'OPEN',
-      triggerValue: breachTemp,
-      thresholdValue: -18.0,
-      raisedAt: new Date().toISOString(),
-    };
-
-    setAlerts((prev) => [newAlert, ...prev]);
-    setActiveTab('alerts'); // Tự động chuyển sang tab Cảnh báo để kỹ thuật viên nhìn thấy ngay
+    setActiveTab('alerts');
   };
 
-  // Handler: Giả lập Mất Sóng (Signal Lost sau 3 chu kỳ đo)
-  const handleTriggerSignalLost = () => {
-    const lostSensorId = 's-026';
-    setSensors((prev) =>
-      prev.map((s) => (s.id === lostSensorId ? { ...s, status: 'LOST_SIGNAL' } : s))
-    );
-
-    const newAlert: AlertItem = {
-      id: `alt-lost-${Date.now()}`,
-      sensorId: lostSensorId,
-      sensorCode: 'SENSOR-0026',
-      zone: 'Kho Đông Sâu B',
-      alertType: 'SIGNAL_LOST',
-      severity: 'CRITICAL',
-      status: 'OPEN',
-      triggerValue: 0,
-      thresholdValue: 0,
-      raisedAt: new Date().toISOString(),
-    };
-    setAlerts((prev) => [newAlert, ...prev]);
+  // Điều hướng xem chi tiết cảm biến khi click vào ô trong bản đồ cảm biến
+  const handleSelectSensor = (sensorCode: string) => {
+    setSelectedSensorCode(sensorCode);
+    setActiveTab('sensor-detail');
   };
 
-  // Handler: Đặt lại an toàn
-  const handleResetNormal = () => {
-    setSensors(INITIAL_SENSORS);
-    setSelectedSensor(INITIAL_SENSORS[0]);
-  };
+  // Xử lý xác nhận cảnh báo
+  const handleAcknowledgeAlert = (alertId: string) => {
+    const timeStr = '10:35';
+    const actorName = currentRole === 'MANAGER' ? 'Lan (Quản lý)' : 'Minh (KTV)';
 
-  // Handler: Mở modal tiếp nhận (Acknowledge)
-  const handleOpenAcknowledge = (alertId: string) => {
-    setActiveActionAlertId(alertId);
-    setActiveActionType('ACKNOWLEDGE');
-    setActionModalOpen(true);
-  };
-
-  // Handler: Mở modal xử lý (Resolve)
-  const handleOpenResolve = (alertId: string) => {
-    setActiveActionAlertId(alertId);
-    setActiveActionType('RESOLVE');
-    setActionModalOpen(true);
-  };
-
-  // Handler: Lưu tiếp nhận hoặc giải quyết kèm ghi chú & ghi AUDIT LOG
-  const handleActionSubmit = (note: string) => {
-    if (!activeActionAlertId) return;
-
-    const actionTime = new Date().toISOString();
-    const alertItem = alerts.find((a) => a.id === activeActionAlertId);
-
-    if (activeActionType === 'ACKNOWLEDGE') {
-      setAlerts((prev) =>
-        prev.map((a) =>
-          a.id === activeActionAlertId
-            ? {
-                ...a,
-                status: 'ACKNOWLEDGED',
-                acknowledgedAt: actionTime,
-                acknowledgedBy: currentRole === 'ADMIN' ? 'Quản Trị Viên' : currentRole === 'MANAGER' ? 'Trần Văn Quản Lý' : 'Lê Kỹ Thuật Viên',
-                note,
-              }
-            : a
-        )
-      );
-
-      // Ghi Audit Log trong cùng quy trình
-      const newLog: AuditItem = {
-        id: auditLogs.length + 1,
-        userName: currentRole === 'ADMIN' ? 'Quản Trị Viên' : currentRole === 'MANAGER' ? 'Trần Văn Quản Lý' : 'Lê Kỹ Thuật Viên',
-        action: 'ACKNOWLEDGE_ALERT',
-        entityName: 'alerts',
-        entityId: activeActionAlertId,
-        oldValues: { status: 'OPEN' },
-        newValues: { status: 'ACKNOWLEDGED', note },
-        ipAddress: '192.168.1.100',
-        createdAt: actionTime,
-      };
-      setAuditLogs((prev) => [newLog, ...prev]);
-    } else {
-      setAlerts((prev) =>
-        prev.map((a) =>
-          a.id === activeActionAlertId
-            ? {
-                ...a,
-                status: 'RESOLVED',
-                resolvedAt: actionTime,
-                note,
-              }
-            : a
-        )
-      );
-
-      // Phục hồi cảm biến về an toàn
-      if (alertItem) {
-        setSensors((prev) =>
-          prev.map((s) => (s.id === alertItem.sensorId ? { ...s, temperature: -21.4, status: 'ACTIVE' } : s))
-        );
-        if (selectedSensor.id === alertItem.sensorId) {
-          setSelectedSensor((prev) => ({ ...prev, temperature: -21.4, status: 'ACTIVE' }));
+    setAlerts((prev) =>
+      prev.map((a) => {
+        if (a.id === alertId) {
+          return {
+            ...a,
+            status: 'IN_PROGRESS',
+            history: [
+              ...a.history,
+              {
+                time: timeStr,
+                action: `${actorName} đã xác nhận cảnh báo`,
+                actor: actorName,
+              },
+            ],
+          };
         }
-      }
+        return a;
+      })
+    );
 
-      // Ghi Audit Log
-      const newLog: AuditItem = {
+    const alertItem = alerts.find((a) => a.id === alertId);
+    if (alertItem) {
+      const newAuditLog: AuditItem = {
         id: auditLogs.length + 1,
-        userName: currentRole === 'ADMIN' ? 'Quản Trị Viên' : currentRole === 'MANAGER' ? 'Trần Văn Quản Lý' : 'Lê Kỹ Thuật Viên',
-        action: 'RESOLVE_ALERT',
-        entityName: 'alerts',
-        entityId: activeActionAlertId,
-        oldValues: { status: 'ACKNOWLEDGED' },
-        newValues: { status: 'RESOLVED', note },
-        ipAddress: '192.168.1.100',
-        createdAt: actionTime,
+        time: `30/11 ${timeStr}`,
+        actor: actorName,
+        action: 'Xác nhận',
+        target: alertItem.sensorCode,
+        details: 'Chưa xác nhận → Đang xử lý',
       };
-      setAuditLogs((prev) => [newLog, ...prev]);
+      setAuditLogs((prev) => [newAuditLog, ...prev]);
     }
-
-    setActionModalOpen(false);
   };
 
-  // Handler: Cập nhật ngưỡng giám sát & ghi AUDIT LOG
-  const handleSaveThreshold = (
-    sensorId: string,
-    values: { tempMin: number; tempMax: number; humidityMin: number; humidityMax: number; reason: string }
-  ) => {
-    const actionTime = new Date().toISOString();
-    const curSensor = sensors.find((s) => s.id === sensorId);
-    if (!curSensor) return;
+  // Xử lý giải quyết đóng cảnh báo
+  const handleResolveAlert = (alertId: string) => {
+    const timeStr = '10:45';
+    const actorName = currentRole === 'MANAGER' ? 'Lan (Quản lý)' : 'Minh (KTV)';
+    const alertItem = alerts.find((a) => a.id === alertId);
 
-    const nextVer = curSensor.version + 1;
+    setAlerts((prev) =>
+      prev.map((a) => {
+        if (a.id === alertId) {
+          return {
+            ...a,
+            status: 'RESOLVED',
+            history: [
+              ...a.history,
+              {
+                time: timeStr,
+                action: `${actorName} xử lý xong, nhiệt độ ổn định`,
+                actor: actorName,
+              },
+            ],
+          };
+        }
+        return a;
+      })
+    );
+
+    if (alertItem) {
+      // Phục hồi cảm biến về NORMAL
+      setSensors((prev) =>
+        prev.map((s) => (s.code === alertItem.sensorCode ? { ...s, status: 'NORMAL', temperature: 5.0 } : s))
+      );
+
+      const newAuditLog: AuditItem = {
+        id: auditLogs.length + 1,
+        time: `30/11 ${timeStr}`,
+        actor: actorName,
+        action: 'Xử lý xong',
+        target: alertItem.sensorCode,
+        details: 'Đã khắc phục sự cố, nhiệt độ ổn định',
+      };
+      setAuditLogs((prev) => [newAuditLog, ...prev]);
+    }
+  };
+
+  // Xử lý lưu ngưỡng nhiệt độ & độ ẩm mới
+  const handleSaveThreshold = (values: {
+    zone: string;
+    tempMin: number;
+    tempMax: number;
+    humidityMin: number;
+    humidityMax: number;
+    reason: string;
+  }) => {
+    const timeStr = '10:42';
+    const actorName = currentRole === 'MANAGER' ? 'Lan (Quản lý)' : 'Minh (KTV)';
+    const zoneCode = values.zone.replace('Kho ', '') as 'A' | 'B' | 'C';
 
     setSensors((prev) =>
       prev.map((s) =>
-        s.id === sensorId
+        s.zoneId === zoneCode
           ? {
               ...s,
               tempMin: values.tempMin,
               tempMax: values.tempMax,
               humidityMin: values.humidityMin,
               humidityMax: values.humidityMax,
-              version: nextVer,
+              version: s.version + 1,
             }
           : s
       )
     );
 
-    if (selectedSensor.id === sensorId) {
-      setSelectedSensor((prev) => ({
-        ...prev,
-        tempMin: values.tempMin,
-        tempMax: values.tempMax,
-        humidityMin: values.humidityMin,
-        humidityMax: values.humidityMax,
-        version: nextVer,
-      }));
-    }
-
-    // GHI NHẬT KÝ KIỂM TOÁN (AUDIT_LOG)
-    const newLog: AuditItem = {
+    const newAuditLog: AuditItem = {
       id: auditLogs.length + 1,
-      userName: currentRole === 'ADMIN' ? 'Quản Trị Viên' : 'Trần Văn Quản Lý',
-      action: 'UPDATE_THRESHOLD',
-      entityName: 'thresholds',
-      entityId: curSensor.code,
-      oldValues: {
-        version: curSensor.version,
-        tempMin: curSensor.tempMin,
-        tempMax: curSensor.tempMax,
-      },
-      newValues: {
-        version: nextVer,
-        tempMin: values.tempMin,
-        tempMax: values.tempMax,
-        reason: values.reason,
-      },
-      ipAddress: '192.168.1.100',
-      createdAt: actionTime,
+      time: `30/11 ${timeStr}`,
+      actor: actorName,
+      action: 'Đổi ngưỡng',
+      target: values.zone,
+      details: `Nhiệt độ ${values.tempMin}–${values.tempMax} °C, Độ ẩm ${values.humidityMin}–${values.humidityMax} % (${values.reason})`,
     };
 
-    setAuditLogs((prev) => [newLog, ...prev]);
+    setAuditLogs((prev) => [newAuditLog, ...prev]);
   };
 
-  const openAlertCount = alerts.filter((a) => a.status === 'OPEN').length;
+  // Đếm cảnh báo đang mở (chưa xác nhận hoặc đang xử lý)
+  const openAlertsCount = alerts.filter((a) => a.status !== 'RESOLVED').length;
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#f0f4f8] flex flex-col font-sans text-slate-800">
       {/* 1. Header Navigation */}
       <Header
         currentRole={currentRole}
         onRoleChange={setCurrentRole}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        alertCount={openAlertCount}
+        alertCount={openAlertsCount}
+        onOpenMobileView={() => setIsMobileModalOpen(true)}
       />
 
-      {/* 2. Main Content Container */}
+      {/* 2. Nội dung chính tương ứng các Tab */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Simulation Console Bar */}
-        <SimulationBar
-          onTriggerBreach={handleTriggerBreach}
-          onTriggerSignalLost={handleTriggerSignalLost}
-          onResetNormal={handleResetNormal}
-        />
-
-        {/* Overview Metric Cards (Always visible on top) */}
-        <OverviewCards sensors={sensors} alerts={alerts} />
-
-        {/* Tab 1: Tổng quan Kho (Overview) */}
+        {/* Tab 1: Tổng quan (Ảnh 1) */}
         {activeTab === 'overview' && (
-          <div>
-            <RealtimeChart selectedSensor={selectedSensor} chartData={chartData} />
-            <SensorList
-              sensors={sensors}
-              selectedSensorId={selectedSensor.id}
-              userRole={currentRole}
-              onSelectSensor={setSelectedSensor}
-              onOpenThresholdModal={(s) => {
-                setSensorForThreshold(s);
-                setThresholdModalOpen(true);
-              }}
-            />
-            <AlertsTable
-              alerts={alerts}
-              userRole={currentRole}
-              onAcknowledge={handleOpenAcknowledge}
-              onResolve={handleOpenResolve}
-            />
-          </div>
+          <OverviewView
+            sensors={sensors}
+            alerts={alerts}
+            lastUpdated={lastUpdated}
+            isLive={isLive}
+            onToggleLive={() => setIsLive((prev) => !prev)}
+            onSelectSensor={handleSelectSensor}
+            onGoToAlerts={handleGoToAlerts}
+          />
         )}
 
-        {/* Tab 2: Cảnh báo Realtime (Alerts) */}
+        {/* Tab 2: Cảnh báo (Ảnh 2) */}
         {activeTab === 'alerts' && (
-          <div>
-            <AlertsTable
-              alerts={alerts}
-              userRole={currentRole}
-              onAcknowledge={handleOpenAcknowledge}
-              onResolve={handleOpenResolve}
-            />
-          </div>
+          <AlertsView
+            alerts={alerts.filter((a) => a.status !== 'RESOLVED')}
+            selectedAlertId={selectedAlertId}
+            onSelectAlert={setSelectedAlertId}
+            onAcknowledgeAlert={handleAcknowledgeAlert}
+            onResolveAlert={handleResolveAlert}
+          />
         )}
 
-        {/* Tab 3: Cấu hình Ngưỡng (Thresholds) */}
+        {/* Tab 3: Cảm biến & Biểu đồ (Ảnh 3) */}
+        {activeTab === 'sensor-detail' && (
+          <SensorDetailView
+            sensors={sensors}
+            selectedSensorCode={selectedSensorCode}
+            chartData={sensorHistories[selectedSensorCode] || []}
+            lastUpdated={lastUpdated}
+            isLive={isLive}
+            onToggleLive={() => setIsLive((prev) => !prev)}
+            onSelectSensorCode={setSelectedSensorCode}
+            onOpenAlert={handleGoToAlerts}
+          />
+        )}
+
+        {/* Tab 4: Ngưỡng & hiệu chuẩn (Ảnh 4) */}
         {activeTab === 'thresholds' && (
-          <div>
-            <SensorList
-              sensors={sensors}
-              selectedSensorId={selectedSensor.id}
-              userRole={currentRole}
-              onSelectSensor={setSelectedSensor}
-              onOpenThresholdModal={(s) => {
-                setSensorForThreshold(s);
-                setThresholdModalOpen(true);
-              }}
-            />
-          </div>
+          <ThresholdCalibrationView
+            calibrations={calibrations}
+            onSaveThreshold={handleSaveThreshold}
+          />
         )}
 
-        {/* Tab 4: Lịch Hiệu chuẩn (Calibration) */}
-        {activeTab === 'calibration' && (
-          <CalibrationTab sensors={sensors} />
-        )}
-
-        {/* Tab 5: Nhật ký Kiểm toán (Audit Logs) */}
+        {/* Tab 5: Nhật ký kiểm toán (Ảnh 5) */}
         {activeTab === 'audit' && (
-          <AuditLogTab auditLogs={auditLogs} userRole={currentRole} />
+          <AuditLogView logs={auditLogs} />
+        )}
+
+        {/* Tab 6: Báo cáo (Ảnh 6) */}
+        {activeTab === 'reports' && (
+          <ReportsView />
         )}
       </main>
 
-      {/* Modal Cấu hình Ngưỡng */}
-      <ThresholdConfigModal
-        isOpen={thresholdModalOpen}
-        sensor={sensorForThreshold}
-        userRole={currentRole}
-        onClose={() => setThresholdModalOpen(false)}
-        onSave={handleSaveThreshold}
+      {/* 3. Modal xem trước Mobile Alert dạng thiết bị di động (Ảnh 7) */}
+      <MobileAlertModal
+        isOpen={isMobileModalOpen}
+        sensor={sensors.find((s) => s.code === selectedSensorCode) || sensors[0]}
+        onClose={() => setIsMobileModalOpen(false)}
+        onAcknowledge={handleAcknowledgeAlert}
       />
-
-      {/* Modal Tiếp nhận / Xử lý Cảnh báo */}
-      <ActionModal
-        isOpen={actionModalOpen}
-        title={activeActionType === 'ACKNOWLEDGE' ? 'Tiếp Nhận Cảnh Báo Sự Cố' : 'Giải Quyết & Đóng Cảnh Báo'}
-        actionType={activeActionType}
-        onClose={() => setActionModalOpen(false)}
-        onSubmit={handleActionSubmit}
-      />
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        ColdChain Monitoring System © 2026 - Hướng sự kiện, Idempotent, Chuẩn GDP/GSP Dược phẩm & Kho Lạnh.
-      </footer>
     </div>
   );
 }

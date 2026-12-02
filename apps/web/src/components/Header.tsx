@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserRole } from '../types';
-import { Shield, Thermometer, UserCheck, Bell, Activity } from 'lucide-react';
+import { Smartphone, RefreshCw } from 'lucide-react';
 
 interface HeaderProps {
   currentRole: UserRole;
@@ -8,6 +8,7 @@ interface HeaderProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   alertCount: number;
+  onOpenMobileView?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,91 +17,95 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onTabChange,
   alertCount,
+  onOpenMobileView,
 }) => {
+  const tabs = [
+    { id: 'overview', label: 'Tổng quan' },
+    { id: 'alerts', label: `Cảnh báo (${alertCount})` },
+    { id: 'sensor-detail', label: 'Cảm biến' },
+    { id: 'thresholds', label: 'Ngưỡng & hiệu chuẩn' },
+    { id: 'audit', label: 'Nhật ký' },
+    { id: 'reports', label: 'Báo cáo' },
+  ];
+
   return (
-    <header className="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+    <header className="bg-[#0e2439] text-white shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo & Title */}
-          <div className="flex items-center space-x-3 cursor-pointer" onClick={() => onTabChange('overview')}>
-            <div className="p-2 bg-blue-600 rounded-lg text-white">
-              <Thermometer className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="font-bold text-lg leading-tight">ColdChain Pro</h1>
-              <p className="text-xs text-slate-400">Giám sát Kho lạnh Thời gian thực</p>
-            </div>
+        <div className="flex items-center justify-between h-14">
+          {/* Brand Logo */}
+          <div
+            className="flex items-center space-x-2 cursor-pointer select-none"
+            onClick={() => onTabChange('overview')}
+          >
+            <span className="font-bold text-lg tracking-tight text-white">ColdChain Monitor</span>
           </div>
 
-          {/* Navigation Links */}
-          <nav className="hidden md:flex space-x-1">
-            {[
-              { id: 'overview', label: 'Tổng quan Kho', icon: Activity },
-              { id: 'alerts', label: 'Cảnh báo', icon: Bell, badge: alertCount },
-              { id: 'thresholds', label: 'Cấu hình Ngưỡng', icon: Shield },
-              { id: 'calibration', label: 'Lịch Hiệu chuẩn', icon: Thermometer },
-              { id: 'audit', label: 'Nhật ký Kiểm toán', icon: UserCheck },
-            ].map((tab) => {
-              const Icon = tab.icon;
+          {/* Navigation Menu */}
+          <nav className="hidden md:flex items-center space-x-1 lg:space-x-2">
+            {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => onTabChange(tab.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'bg-white text-[#0e2439] rounded-md shadow-sm font-semibold'
+                      : 'text-slate-200 hover:text-white rounded-md'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                  {Boolean(tab.badge && tab.badge > 0) && (
-                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-red-500 text-white rounded-full font-bold">
-                      {tab.badge}
-                    </span>
-                  )}
+                  {tab.label}
                 </button>
               );
             })}
           </nav>
 
-          {/* Role Switcher */}
+          {/* User profile / Role Switcher & Mobile button */}
           <div className="flex items-center space-x-3">
-            <div className="text-right hidden sm:block">
-              <p className="text-xs text-slate-400">Vai trò hiện tại:</p>
-              <select
-                value={currentRole}
-                onChange={(e) => onRoleChange(e.target.value as UserRole)}
-                className="bg-slate-800 text-blue-400 text-xs font-semibold rounded px-2 py-1 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            {/* Quick Mobile Alert preview button */}
+            {onOpenMobileView && (
+              <button
+                onClick={onOpenMobileView}
+                className="hidden sm:inline-flex items-center space-x-1 bg-slate-800/80 hover:bg-slate-700 text-xs text-sky-300 px-2.5 py-1 rounded-md border border-slate-700 transition-colors"
+                title="Mở giao diện cảnh báo trên điện thoại (Ảnh 7)"
               >
-                <option value="ADMIN">ADMIN (Quản trị viên)</option>
-                <option value="MANAGER">MANAGER (Quản lý kho)</option>
-                <option value="TECHNICIAN">TECHNICIAN (Kỹ thuật viên)</option>
-              </select>
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Xem Mobile (Ảnh 7)</span>
+              </button>
+            )}
+
+            {/* Role dropdown/display */}
+            <div className="relative group">
+              <button
+                onClick={() => onRoleChange(currentRole === 'MANAGER' ? 'TECHNICIAN' : 'MANAGER')}
+                className="flex items-center space-x-1.5 text-xs text-slate-200 hover:text-white bg-slate-800/60 px-3 py-1.5 rounded-md border border-slate-700 hover:border-slate-500 transition-colors cursor-pointer"
+                title="Bấm để đổi vai trò giữa Quản lý và Kỹ thuật viên"
+              >
+                <span className="font-medium">
+                  {currentRole === 'MANAGER' ? 'Lan · Quản lý kho' : 'Minh · Kỹ thuật viên'}
+                </span>
+                <RefreshCw className="w-3 h-3 text-slate-400 group-hover:rotate-180 transition-transform duration-300" />
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Mobile Navigation bar */}
-        <div className="flex md:hidden overflow-x-auto space-x-2 py-2 border-t border-slate-800">
-          {[
-            { id: 'overview', label: 'Tổng quan' },
-            { id: 'alerts', label: `Cảnh báo (${alertCount})` },
-            { id: 'thresholds', label: 'Ngưỡng' },
-            { id: 'calibration', label: 'Hiệu chuẩn' },
-            { id: 'audit', label: 'Kiểm toán' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className={`px-3 py-1 text-xs whitespace-nowrap rounded font-medium ${
-                activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-slate-300 bg-slate-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* Mobile Horizontal Subnav */}
+        <div className="flex md:hidden overflow-x-auto space-x-2 py-2 border-t border-slate-800 scrollbar-none">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onTabChange(tab.id)}
+                className={`px-3 py-1 text-xs whitespace-nowrap rounded font-medium ${
+                  isActive ? 'bg-white text-[#0e2439]' : 'text-slate-200 bg-slate-800/60'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
     </header>
